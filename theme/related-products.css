@@ -1,0 +1,273 @@
+
+/* ═══════════════════════════════════════════════════════════
+   RELATED PRODUCTS — Complete Redesign
+   Targets: section.related.products on single product pages
+═══════════════════════════════════════════════════════════ */
+
+/* ── Section wrapper ──────────────────────────────────────── */
+section.related.products {
+  background: #f4f5f7;
+  margin: 0 -9999px !important;
+  padding: 70px 9999px !important;
+  clear: both;
+}
+
+/* ── Section heading ──────────────────────────────────────── */
+section.related.products > h2 {
+  font-family: 'Poppins', sans-serif !important;
+  font-size: 1.6rem !important;
+  font-weight: 800 !important;
+  color: var(--primary) !important;
+  margin: 0 0 40px !important;
+  padding: 0 !important;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+section.related.products > h2::before {
+  content: '';
+  display: inline-block;
+  width: 4px;
+  height: 1.4em;
+  background: linear-gradient(180deg, var(--accent), #f5a623);
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+section.related.products > h2::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(to right, var(--border), transparent);
+  margin-left: 8px;
+}
+
+/* ── Product grid ─────────────────────────────────────────── */
+section.related.products ul.products {
+  display: grid !important;
+  grid-template-columns: repeat(3, 1fr) !important;
+  gap: 24px !important;
+  list-style: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  float: none !important;
+  width: 100% !important;
+}
+
+/* ── Individual product card ──────────────────────────────── */
+section.related.products ul.products li.product {
+  background: var(--white) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 16px !important;
+  overflow: hidden !important;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.06) !important;
+  transition: all 0.3s cubic-bezier(0.4,0,0.2,1) !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  float: none !important;
+  width: auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  position: relative;
+}
+
+section.related.products ul.products li.product:hover {
+  transform: translateY(-6px) !important;
+  box-shadow: 0 16px 48px rgba(0,0,0,0.13) !important;
+  border-color: rgba(233,69,96,0.25) !important;
+}
+
+/* ── Product image link wrapper ───────────────────────────── */
+section.related.products ul.products li.product a.woocommerce-loop-product__link {
+  display: block !important;
+  text-decoration: none !important;
+}
+
+/* ── Product image ────────────────────────────────────────── */
+section.related.products ul.products li.product a img {
+  width: 100% !important;
+  height: 220px !important;
+  object-fit: cover !important;
+  display: block !important;
+  transition: transform 0.45s cubic-bezier(0.4,0,0.2,1) !important;
+  border-radius: 0 !important;
+}
+
+section.related.products ul.products li.product:hover a img {
+  transform: scale(1.05) !important;
+}
+
+/* ── Sale badge ───────────────────────────────────────────── */
+section.related.products ul.products li.product .onsale {
+  position: absolute !important;
+  top: 12px !important;
+  left: 12px !important;
+  background: var(--accent) !important;
+  color: #fff !important;
+  font-size: 0.68rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 1.5px !important;
+  text-transform: uppercase !important;
+  padding: 4px 10px !important;
+  border-radius: 5px !important;
+  z-index: 2 !important;
+  min-height: auto !important;
+  line-height: 1 !important;
+}
+
+/* ── Product title ────────────────────────────────────────── */
+section.related.products ul.products li.product .woocommerce-loop-product__title,
+section.related.products ul.products li.product h2 {
+  font-family: 'Poppins', sans-serif !important;
+  font-size: 0.95rem !important;
+  font-weight: 700 !important;
+  color: var(--primary) !important;
+  line-height: 1.4 !important;
+  padding: 16px 18px 4px !important;
+  margin: 0 !important;
+  transition: color 0.2s !important;
+}
+
+section.related.products ul.products li.product:hover .woocommerce-loop-product__title,
+section.related.products ul.products li.product:hover h2 {
+  color: var(--accent) !important;
+}
+
+/* ── Price ────────────────────────────────────────────────── */
+section.related.products ul.products li.product .price {
+  display: flex !important;
+  align-items: baseline !important;
+  gap: 8px !important;
+  padding: 4px 18px 12px !important;
+  margin: 0 !important;
+  font-size: 1rem !important;
+}
+
+section.related.products ul.products li.product .price ins {
+  text-decoration: none !important;
+  font-weight: 800 !important;
+}
+
+section.related.products ul.products li.product .price .woocommerce-Price-amount {
+  font-family: 'Poppins', sans-serif !important;
+  font-weight: 800 !important;
+  color: var(--primary) !important;
+  font-size: 1.1rem !important;
+}
+
+section.related.products ul.products li.product .price del .woocommerce-Price-amount {
+  font-weight: 400 !important;
+  color: #9ca3af !important;
+  font-size: 0.85rem !important;
+}
+
+section.related.products ul.products li.product .price ins .woocommerce-Price-amount {
+  color: var(--accent) !important;
+}
+
+/* ── Add to cart button ───────────────────────────────────── */
+section.related.products ul.products li.product .button,
+section.related.products ul.products li.product .add_to_cart_button {
+  display: block !important;
+  margin: auto 18px 18px !important;
+  padding: 11px 18px !important;
+  background: var(--primary) !important;
+  color: #fff !important;
+  border: none !important;
+  border-radius: 50px !important;
+  font-size: 0.82rem !important;
+  font-weight: 700 !important;
+  text-align: center !important;
+  letter-spacing: 0.3px !important;
+  cursor: pointer !important;
+  text-decoration: none !important;
+  transition: all 0.25s ease !important;
+  box-shadow: none !important;
+}
+
+section.related.products ul.products li.product .button:hover,
+section.related.products ul.products li.product .add_to_cart_button:hover {
+  background: var(--accent) !important;
+  box-shadow: 0 6px 20px rgba(233,69,96,0.35) !important;
+  transform: none !important;
+}
+
+section.related.products ul.products li.product .button.added,
+section.related.products ul.products li.product .added_to_cart {
+  background: #16a34a !important;
+}
+
+/* ── Product pagination (prev/next product nav) ───────────── */
+.storefront-product-pagination {
+  display: flex !important;
+  gap: 16px !important;
+  margin: 40px 0 20px !important;
+  padding: 24px !important;
+  background: var(--white) !important;
+  border-radius: 16px !important;
+  border: 1px solid var(--border) !important;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.05) !important;
+}
+
+.storefront-product-pagination a {
+  display: flex !important;
+  align-items: center !important;
+  gap: 16px !important;
+  flex: 1 !important;
+  text-decoration: none !important;
+  padding: 12px 16px !important;
+  border-radius: 12px !important;
+  transition: all 0.25s ease !important;
+  border: 1px solid transparent !important;
+}
+
+.storefront-product-pagination a:hover {
+  background: #f4f5f7 !important;
+  border-color: var(--border) !important;
+}
+
+.storefront-product-pagination a[rel="next"] {
+  flex-direction: row-reverse !important;
+  text-align: right !important;
+  margin-left: auto !important;
+}
+
+.storefront-product-pagination a img {
+  width: 56px !important;
+  height: 56px !important;
+  object-fit: cover !important;
+  border-radius: 10px !important;
+  flex-shrink: 0 !important;
+  border: 1px solid var(--border) !important;
+}
+
+.storefront-product-pagination .storefront-product-pagination__title {
+  font-family: 'Poppins', sans-serif !important;
+  font-size: 0.88rem !important;
+  font-weight: 600 !important;
+  color: var(--primary) !important;
+  line-height: 1.4 !important;
+}
+
+.storefront-product-pagination a::before,
+.storefront-product-pagination a::after {
+  display: none !important;
+}
+
+/* ── Responsive ───────────────────────────────────────────── */
+@media (max-width: 768px) {
+  section.related.products ul.products {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+  .storefront-product-pagination {
+    flex-direction: column !important;
+  }
+}
+
+@media (max-width: 480px) {
+  section.related.products ul.products {
+    grid-template-columns: 1fr !important;
+  }
+}

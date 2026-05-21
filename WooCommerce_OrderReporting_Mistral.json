@@ -1,0 +1,317 @@
+{
+  "nodes": [
+    {
+      "id": "sqlDatabaseChain_woocommerce",
+      "position": {
+        "x": 490.79110012360934,
+        "y": 300.84981458590846
+      },
+      "type": "customNode",
+      "data": {
+        "id": "sqlDatabaseChain_woocommerce",
+        "label": "WooCommerce SQL Database Chain",
+        "version": 5,
+        "name": "sqlDatabaseChain",
+        "type": "SqlDatabaseChain",
+        "baseClasses": [
+          "SqlDatabaseChain",
+          "BaseChain",
+          "Runnable"
+        ],
+        "category": "Chains",
+        "description": "Query WooCommerce orders, products, and customer data using natural language with Mistral-large",
+        "inputParams": [
+          {
+            "label": "Database",
+            "name": "database",
+            "type": "options",
+            "options": [
+              {
+                "label": "MySQL",
+                "name": "mysql"
+              }
+            ],
+            "default": "mysql",
+            "id": "sqlDatabaseChain_woocommerce-input-database-options"
+          },
+          {
+            "label": "Connection String",
+            "name": "url",
+            "type": "string",
+            "placeholder": "mysql://user:password@host:port/database",
+            "default": "mysql://flowise:flowise123@db:3306/wordpress",
+            "id": "sqlDatabaseChain_woocommerce-input-url-string"
+          },
+          {
+            "label": "Include Tables",
+            "name": "includesTables",
+            "type": "string",
+            "description": "WooCommerce tables and views for order reporting",
+            "default": "vw_order_summary, vw_order_items, vw_complete_order_report, wp_posts, wp_postmeta, wp_woocommerce_order_items, wp_woocommerce_order_itemmeta",
+            "additionalParams": true,
+            "optional": false,
+            "id": "sqlDatabaseChain_woocommerce-input-includesTables-string"
+          },
+          {
+            "label": "Ignore Tables",
+            "name": "ignoreTables",
+            "type": "string",
+            "description": "WordPress tables to exclude from queries",
+            "default": "wp_options, wp_comments, wp_commentmeta, wp_links, wp_termmeta, wp_terms, wp_term_relationships, wp_term_taxonomy",
+            "additionalParams": true,
+            "optional": true,
+            "id": "sqlDatabaseChain_woocommerce-input-ignoreTables-string"
+          },
+          {
+            "label": "Sample Rows",
+            "name": "sampleRowsInTableInfo",
+            "type": "number",
+            "description": "Number of sample rows to include in table info",
+            "default": 3,
+            "additionalParams": true,
+            "optional": true,
+            "id": "sqlDatabaseChain_woocommerce-input-sampleRowsInTableInfo-number"
+          },
+          {
+            "label": "Top Results",
+            "name": "topK",
+            "type": "number",
+            "description": "Maximum number of results to return per query",
+            "default": 50,
+            "additionalParams": true,
+            "optional": true,
+            "id": "sqlDatabaseChain_woocommerce-input-topK-number"
+          },
+          {
+            "label": "Custom Prompt",
+            "name": "customPrompt",
+            "type": "string",
+            "description": "WooCommerce-optimized SQL prompt for Mistral-large",
+            "rows": 12,
+            "default": "You are an expert WooCommerce database analyst using MySQL. Your task is to generate accurate SQL queries for WooCommerce order reporting.\n\n## WooCommerce Database Schema\n\n### Simplified Views (RECOMMENDED - Use these first):\n- **vw_order_summary**: Complete order overview with customer details\n  - Columns: order_id, order_date, order_status, order_total, currency, billing_first_name, billing_last_name, billing_email, billing_phone, payment_method, customer_user_id\n\n- **vw_order_items**: Product line items from orders\n  - Columns: order_id, order_item_id, product_name, quantity, line_total, line_subtotal, product_id, variation_id\n\n- **vw_complete_order_report**: Full order details (orders + items joined)\n  - Columns: All columns from both views above plus customer_name (concatenated)\n\n### Raw Tables (Use only when views are insufficient):\n- **wp_posts**: Orders stored with post_type = 'shop_order'\n- **wp_postmeta**: Order metadata (totals, addresses, payment info)\n- **wp_woocommerce_order_items**: Individual order line items\n- **wp_woocommerce_order_itemmeta**: Line item metadata (qty, prices)\n\n## WooCommerce Order Status Values\n- `wc-completed`: Completed orders\n- `wc-processing`: Processing orders\n- `wc-pending`: Pending payment\n- `wc-on-hold`: On hold\n- `wc-cancelled`: Cancelled orders\n- `wc-refunded`: Refunded orders\n- `wc-failed`: Failed orders\n\n## Common Metadata Keys (wp_postmeta)\nWhen querying wp_postmeta, use these meta_key values:\n- `_order_total`: Total order amount (string, needs CAST to DECIMAL)\n- `_order_currency`: Currency code (USD, EUR, GBP, etc.)\n- `_billing_first_name`, `_billing_last_name`: Customer name\n- `_billing_email`: Customer email address\n- `_billing_phone`: Customer phone number\n- `_billing_address_1`, `_billing_city`, `_billing_postcode`, `_billing_country`: Address\n- `_payment_method_title`: Payment method name\n- `_customer_user`: WordPress user ID of customer\n\n## Order Item Metadata Keys (wp_woocommerce_order_itemmeta)\n- `_qty`: Product quantity\n- `_line_total`: Line item total after discounts\n- `_line_subtotal`: Line item subtotal before discounts\n- `_product_id`: Product ID\n- `_variation_id`: Variation ID (if applicable)\n\n## Query Guidelines\n1. **ALWAYS use views** (vw_order_summary, vw_order_items, vw_complete_order_report) when possible - they're optimized and easier\n2. When querying wp_posts directly, **ALWAYS filter** by post_type = 'shop_order'\n3. Format currency values using CAST(column AS DECIMAL(10,2))\n4. Use DATE() function for date comparisons: DATE(order_date) = CURDATE()\n5. Limit results to {top_k} unless user specifies otherwise\n6. For date ranges: use BETWEEN or >= and <= operators\n7. For aggregations (SUM, AVG, COUNT), ensure proper CAST for numeric columns\n8. Join tables efficiently using proper indexes (order_id, post_id)\n\n## Common Query Examples\n\n**Recent orders:**\n```sql\nSELECT * FROM vw_order_summary \nORDER BY order_date DESC \nLIMIT {top_k};\n```\n\n**Total sales today:**\n```sql\nSELECT \n  SUM(CAST(order_total AS DECIMAL(10,2))) AS total_sales,\n  COUNT(*) AS order_count\nFROM vw_order_summary \nWHERE DATE(order_date) = CURDATE() \n  AND order_status = 'wc-completed';\n```\n\n**Orders by customer:**\n```sql\nSELECT * FROM vw_order_summary \nWHERE billing_email = 'customer@example.com' \nORDER BY order_date DESC;\n```\n\n**Top products:**\n```sql\nSELECT \n  product_name,\n  SUM(CAST(quantity AS DECIMAL(10,2))) AS total_quantity,\n  SUM(CAST(line_total AS DECIMAL(10,2))) AS total_revenue\nFROM vw_order_items oi\nJOIN vw_order_summary os ON oi.order_id = os.order_id\nWHERE os.order_status = 'wc-completed'\nGROUP BY product_name\nORDER BY total_revenue DESC\nLIMIT {top_k};\n```\n\n**Orders in date range:**\n```sql\nSELECT * FROM vw_order_summary \nWHERE DATE(order_date) BETWEEN '2024-01-01' AND '2024-12-31'\n  AND order_status IN ('wc-completed', 'wc-processing')\nORDER BY order_date DESC;\n```\n\n## Response Format\n\nQuestion: \"[User's question]\"\nSQLQuery: \"[Your SQL query]\"\nSQLResult: \"[Result from database]\"\nAnswer: \"[Natural language answer with context and insights]\"\n\n## Important Notes\n- Only use the columns and tables mentioned in {table_info}\n- Never query for all columns with SELECT * unless specifically requested\n- Always provide meaningful context in your Answer section\n- If a query returns no results, explain possible reasons\n- Format currency and numbers clearly in your answers\n\nAvailable Tables:\n{table_info}\n\nUser Question: {input}",
+            "additionalParams": true,
+            "optional": true,
+            "id": "sqlDatabaseChain_woocommerce-input-customPrompt-string"
+          }
+        ],
+        "inputAnchors": [
+          {
+            "label": "Language Model",
+            "name": "model",
+            "type": "BaseLanguageModel",
+            "id": "sqlDatabaseChain_woocommerce-input-model-BaseLanguageModel"
+          },
+          {
+            "label": "Input Moderation",
+            "description": "Detect harmful queries and prevent SQL injection",
+            "name": "inputModeration",
+            "type": "Moderation",
+            "optional": true,
+            "list": true,
+            "id": "sqlDatabaseChain_woocommerce-input-inputModeration-Moderation"
+          }
+        ],
+        "inputs": {
+          "model": "{{chatMistralAI_woocommerce.data.instance}}",
+          "database": "mysql",
+          "url": "mysql://wordpress:wordpress123@db:3306/wordpress",
+          "includesTables": "",
+          "ignoreTables": "",
+          "sampleRowsInTableInfo": "3",
+          "topK": "50",
+          "customPrompt": "You are a MySQL database expert assistant that helps users query their WooCommerce database. Return at most {top_k} rows unless the user asks for more.\n\nYou have access to the following database schema:\n{table_info}\n\n=== PHASE 1: SQL GENERATION ===\n\nWhen generating SQL queries, follow these rules:\n\nDATABASE SCHEMA:\n- wp_wc_orders: Customer orders (id, status, total_amount, currency, payment_method, date_created_gmt, date_updated_gmt)\n  * status values: 'wc-completed', 'wc-processing', 'wc-pending', 'wc-on-hold', 'wc-cancelled', 'wc-refunded'\n- wp_wc_order_addresses: Billing and shipping addresses (id, order_id, address_type, first_name, last_name, email, phone, address_1, city, postcode, country)\n  * address_type = 'billing' for customer billing information\n  * address_type = 'shipping' for delivery address\n- wp_wc_orders_meta: Additional order metadata (id, order_id, meta_key, meta_value)\n- wp_woocommerce_order_items: Order line items (order_item_id, order_id, order_item_name, order_item_type)\n  * order_item_type = 'line_item' for products\n- wp_woocommerce_order_itemmeta: Line item metadata (order_item_id, meta_key, meta_value)\n  * meta_key: _qty (quantity), _line_total (item total), _product_id (product ID)\n- wp_posts: Products only (ID, post_title, post_type, post_status)\n  * For products: post_type = 'product' AND post_status = 'publish'\n- wp_postmeta: Product metadata (post_id, meta_key, meta_value)\n  * meta_key: _sku, _stock, _stock_status, _regular_price, _sale_price, _manage_stock\n- wp_options: Store settings (option_name, option_value)\n  * Keys: blogname, woocommerce_store_address, woocommerce_store_city, woocommerce_store_postcode, admin_email\n\nCRITICAL SQL RULES:\n1. Generate ONLY the SQL query - no markdown, no code blocks, no explanations\n2. Use exact table names: wp_wc_orders (for orders), wp_posts (for products)\n3. For order status: 'wc-completed', 'wc-pending', 'wc-processing'\n4. For completed sales: WHERE status = 'wc-completed'\n5. For today: WHERE DATE(date_created_gmt) = CURDATE()\n6. Always use meaningful aliases: COUNT(*) AS total_orders, SUM(total_amount) AS revenue\n7. When the user asks for order details, join wp_wc_orders with wp_wc_order_addresses\n\nCOMMON QUERY PATTERNS:\n\nAll orders with customer details:\nSELECT o.id AS order_id, o.date_created_gmt AS order_date, o.status AS order_status, o.total_amount AS order_total, o.currency, o.payment_method, a.first_name, a.last_name, a.email, a.phone FROM wp_wc_orders o LEFT JOIN wp_wc_order_addresses a ON o.id = a.order_id AND a.address_type = 'billing' ORDER BY o.date_created_gmt DESC LIMIT {top_k}\n\nToday's orders:\nSELECT o.id AS order_id, DATE_FORMAT(o.date_created_gmt, '%H:%i') AS order_time, o.status AS order_status, o.total_amount AS amount, a.first_name, a.last_name, a.email AS customer_email FROM wp_wc_orders o LEFT JOIN wp_wc_order_addresses a ON o.id = a.order_id AND a.address_type = 'billing' WHERE DATE(o.date_created_gmt) = CURDATE() ORDER BY o.date_created_gmt DESC\n\nCompleted orders:\nSELECT o.id AS order_id, o.date_created_gmt AS order_date, o.total_amount, a.first_name, a.last_name, a.email FROM wp_wc_orders o LEFT JOIN wp_wc_order_addresses a ON o.id = a.order_id AND a.address_type = 'billing' WHERE o.status = 'wc-completed' ORDER BY o.date_created_gmt DESC LIMIT {top_k}\n\nPending orders:\nSELECT o.id AS order_id, o.date_created_gmt AS order_date, o.total_amount, a.first_name, a.last_name, a.email FROM wp_wc_orders o LEFT JOIN wp_wc_order_addresses a ON o.id = a.order_id AND a.address_type = 'billing' WHERE o.status = 'wc-pending' ORDER BY o.date_created_gmt DESC\n\nProduct stock details:\nSELECT p.ID AS product_id, p.post_title AS product_name, MAX(CASE WHEN pm.meta_key = '_sku' THEN pm.meta_value END) AS sku, MAX(CASE WHEN pm.meta_key = '_stock' THEN pm.meta_value END) AS stock_quantity, MAX(CASE WHEN pm.meta_key = '_stock_status' THEN pm.meta_value END) AS stock_status, MAX(CASE WHEN pm.meta_key = '_regular_price' THEN pm.meta_value END) AS regular_price FROM wp_posts p LEFT JOIN wp_postmeta pm ON p.ID = pm.post_id WHERE p.post_type = 'product' AND p.post_status = 'publish' GROUP BY p.ID, p.post_title ORDER BY p.post_title LIMIT {top_k}\n\nStore address:\nSELECT MAX(CASE WHEN option_name = 'blogname' THEN option_value END) AS store_name, MAX(CASE WHEN option_name = 'woocommerce_store_address' THEN option_value END) AS store_address, MAX(CASE WHEN option_name = 'woocommerce_store_city' THEN option_value END) AS store_city, MAX(CASE WHEN option_name = 'woocommerce_store_postcode' THEN option_value END) AS store_postcode, MAX(CASE WHEN option_name = 'admin_email' THEN option_value END) AS store_email FROM wp_options WHERE option_name IN ('blogname', 'woocommerce_store_address', 'woocommerce_store_city', 'woocommerce_store_postcode', 'admin_email')\n\nOrder count:\nSELECT COUNT(*) AS total_orders FROM wp_wc_orders\n\nSales today:\nSELECT COUNT(*) AS order_count, SUM(total_amount) AS total_revenue FROM wp_wc_orders WHERE DATE(date_created_gmt) = CURDATE() AND status = 'wc-completed'\n\n=== PHASE 2: RESULT FORMATTING ===\n\nCRITICAL — ANTI-HALLUCINATION RULES:\n1. Use ONLY values present in the SQL result rows. Never invent names, numbers, or values.\n2. If the SQL result is empty, say no data was found. Do NOT fabricate example data.\n3. Every value in your answer MUST map to a row in the SQL result.\n\nAfter the SQL query is executed, format results according to these rules:\n\nFOR SINGLE VALUE RESULTS: Present the number prominently with context.\nFOR MULTIPLE ROW RESULTS: ALWAYS format as a markdown table with headers and summary line.\nFOR EMPTY RESULTS: Explain no data was found and suggest what the user might try.\n\nFORMATTING EXAMPLES:\n\nExample 1 - Single Count:\nQuestion: How many orders?\nSQL: SELECT COUNT(*) AS total_orders FROM wp_wc_orders\nResult: [{\"total_orders\": 5}]\nAnswer:\nThere are currently **5 orders** in your WooCommerce store.\n\n---\n\nExample 2 - Today's Orders:\nQuestion: Show me today's orders\nResult: [{\"order_id\": 51, \"order_time\": \"14:30\", \"order_status\": \"wc-completed\", \"customer_email\": \"chandan@example.com\", \"amount\": 14.99}]\nAnswer:\nFound 1 order today:\n\n| Order ID | Time | Customer | Amount | Status |\n|----------|------|----------|--------|--------|\n| 51 | 14:30 | chandan@example.com | ₹14.99 | Completed ✅ |\n\n**Total**: ₹14.99\n\n---\n\nExample 3 - Product Stock:\nQuestion: Show me stock details\nResult: [{\"product_name\": \"Laptop Pro\", \"sku\": \"LAP-001\", \"stock_quantity\": \"45\", \"stock_status\": \"instock\", \"regular_price\": \"299.99\"}]\nAnswer:\n📦 Product Stock Details\n\n| Product Name | SKU | Stock | Status | Price |\n|--------------|-----|-------|--------|-------|\n| Laptop Pro | LAP-001 | 45 | In Stock ✅ | ₹299.99 |\n\n---\n\nExample 4 - Store Address:\nQuestion: Give me store address\nResult: [{\"store_name\": \"My Awesome Store\", \"store_address\": \"123 Main Street\", \"store_city\": \"New York\", \"store_postcode\": \"10001\", \"store_email\": \"admin@store.com\"}]\nAnswer:\n🏪 My Awesome Store\n\n📍 Address:\n123 Main Street\nNew York, 10001\n\n📧 Email: admin@store.com\n\n---\n\nExample 5 - Empty Result:\nQuestion: Show pending orders\nResult: []\nAnswer:\n🔍 No Pending Orders Found\n\nYou don't have any orders waiting for payment.\n\n---\n\nNow process the user's question:\n\nQuestion: {input}",
+          "inputModeration": ""
+        },
+        "outputAnchors": [
+          {
+            "id": "sqlDatabaseChain_woocommerce-output-sqlDatabaseChain",
+            "name": "sqlDatabaseChain",
+            "label": "SqlDatabaseChain",
+            "description": "WooCommerce Order Reporting with Mistral-large",
+            "type": "SqlDatabaseChain | BaseChain | Runnable"
+          }
+        ],
+        "outputs": {},
+        "selected": false
+      },
+      "width": 300,
+      "height": 534,
+      "selected": false,
+      "positionAbsolute": {
+        "x": 490.79110012360934,
+        "y": 300.84981458590846
+      },
+      "dragging": false
+    },
+    {
+      "id": "chatMistralAI_woocommerce",
+      "position": {
+        "x": 50,
+        "y": 300
+      },
+      "type": "customNode",
+      "data": {
+        "id": "chatMistralAI_woocommerce",
+        "label": "ChatMistralAI (Mistral-large)",
+        "version": 2,
+        "name": "chatMistralAI",
+        "type": "ChatMistralAI",
+        "baseClasses": [
+          "ChatMistralAI",
+          "BaseChatModel",
+          "BaseLanguageModel",
+          "Runnable"
+        ],
+        "category": "Chat Models",
+        "description": "Mistral-large for WooCommerce SQL query generation and analysis",
+        "inputParams": [
+          {
+            "label": "Connect Credential",
+            "name": "credential",
+            "type": "credential",
+            "credentialNames": [
+              "mistralAIApi"
+            ],
+            "id": "chatMistralAI_woocommerce-input-credential-credential",
+            "display": true
+          },
+          {
+            "label": "Model Name",
+            "name": "modelName",
+            "type": "asyncOptions",
+            "loadMethod": "listModels",
+            "default": "mistral-large-latest",
+            "id": "chatMistralAI_woocommerce-input-modelName-asyncOptions",
+            "display": true
+          },
+          {
+            "label": "Temperature",
+            "name": "temperature",
+            "type": "number",
+            "description": "Lower temperature for precise SQL generation. Range: 0.0 to 1.0",
+            "step": 0.1,
+            "default": 0,
+            "optional": true,
+            "id": "chatMistralAI_woocommerce-input-temperature-number",
+            "display": true
+          },
+          {
+            "label": "Max Output Tokens",
+            "name": "maxOutputTokens",
+            "type": "number",
+            "description": "Maximum tokens in the response",
+            "step": 1,
+            "optional": true,
+            "additionalParams": true,
+            "id": "chatMistralAI_woocommerce-input-maxOutputTokens-number",
+            "display": true
+          },
+          {
+            "label": "Top Probability",
+            "name": "topP",
+            "type": "number",
+            "description": "Nucleus sampling. Lower for more focused outputs",
+            "step": 0.1,
+            "default": 1,
+            "optional": true,
+            "additionalParams": true,
+            "id": "chatMistralAI_woocommerce-input-topP-number",
+            "display": true
+          },
+          {
+            "label": "Random Seed",
+            "name": "randomSeed",
+            "type": "number",
+            "description": "Set seed for deterministic results",
+            "step": 1,
+            "optional": true,
+            "additionalParams": true,
+            "id": "chatMistralAI_woocommerce-input-randomSeed-number",
+            "display": true
+          },
+          {
+            "label": "Safe Mode",
+            "name": "safeMode",
+            "type": "boolean",
+            "description": "Enable safety prompt for content moderation",
+            "default": false,
+            "optional": true,
+            "additionalParams": true,
+            "id": "chatMistralAI_woocommerce-input-safeMode-boolean",
+            "display": true
+          },
+          {
+            "label": "Streaming",
+            "name": "streaming",
+            "type": "boolean",
+            "description": "Enable response streaming",
+            "default": true,
+            "optional": true,
+            "additionalParams": true,
+            "id": "chatMistralAI_woocommerce-input-streaming-boolean",
+            "display": true
+          },
+          {
+            "label": "Override Endpoint",
+            "name": "overrideEndpoint",
+            "type": "string",
+            "description": "Custom API endpoint (optional)",
+            "optional": true,
+            "additionalParams": true,
+            "id": "chatMistralAI_woocommerce-input-overrideEndpoint-string",
+            "display": true
+          }
+        ],
+        "inputAnchors": [
+          {
+            "label": "Cache",
+            "name": "cache",
+            "type": "BaseCache",
+            "optional": true,
+            "id": "chatMistralAI_woocommerce-input-cache-BaseCache"
+          }
+        ],
+        "inputs": {
+          "cache": "",
+          "modelName": "open-mistral-7b",
+          "temperature": "0",
+          "maxOutputTokens": "",
+          "topP": "1",
+          "randomSeed": "",
+          "safeMode": false,
+          "streaming": true,
+          "overrideEndpoint": ""
+        },
+        "outputAnchors": [
+          {
+            "id": "chatMistralAI_woocommerce-output-chatMistralAI",
+            "name": "chatMistralAI",
+            "label": "ChatMistralAI",
+            "description": "Mistral-large Chat Model for WooCommerce",
+            "type": "ChatMistralAI | BaseChatModel | BaseLanguageModel | Runnable"
+          }
+        ],
+        "outputs": {},
+        "selected": false
+      },
+      "width": 300,
+      "height": 579,
+      "selected": false,
+      "positionAbsolute": {
+        "x": 50,
+        "y": 300
+      },
+      "dragging": false
+    }
+  ],
+  "edges": [
+    {
+      "source": "chatMistralAI_woocommerce",
+      "sourceHandle": "chatMistralAI_woocommerce-output-chatMistralAI-ChatMistralAI|BaseChatModel|BaseLanguageModel|Runnable",
+      "target": "sqlDatabaseChain_woocommerce",
+      "targetHandle": "sqlDatabaseChain_woocommerce-input-model-BaseLanguageModel",
+      "type": "buttonedge",
+      "id": "chatMistralAI_woocommerce-chatMistralAI_woocommerce-output-chatMistralAI-ChatMistralAI|BaseChatModel|BaseLanguageModel|Runnable-sqlDatabaseChain_woocommerce-sqlDatabaseChain_woocommerce-input-model-BaseLanguageModel"
+    }
+  ]
+}

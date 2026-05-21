@@ -1,0 +1,172 @@
+
+services:
+  # ── MySQL ──────────────────────────────────────────────────
+  db:
+    image: mysql:8.0
+    container_name: woocommerce_db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword123
+      MYSQL_DATABASE: wordpress
+      MYSQL_USER: wordpress
+      MYSQL_PASSWORD: wordpress123
+    command: >
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_unicode_ci
+    ports:
+      - "3306:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
+    networks:
+      - woocommerce_network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-prootpassword123"]
+      timeout: 20s
+      retries: 10
+      interval: 10s
+
+  # ── DB grants (runs every up, safe to re-run) ──────────────
+  db-init:
+    image: mysql:8.0
+    container_name: woocommerce_db_init
+    restart: on-failure
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - woocommerce_network
+    entrypoint:
+      - sh
+      - -c
+      - >
+        mysql -h db -uroot -prootpassword123
+        -e "CREATE DATABASE IF NOT EXISTS wordpress CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+        -e "CREATE DATABASE IF NOT EXISTS flowise   CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+        -e "CREATE USER IF NOT EXISTS 'wordpress'@'%' IDENTIFIED BY 'wordpress123';"
+        -e "GRANT ALL PRIVILEGES ON wordpress.* TO 'wordpress'@'%';"
+        -e "GRANT ALL PRIVILEGES ON flowise.*   TO 'wordpress'@'%';"
+        -e "FLUSH PRIVILEGES;"
+        && echo "DB grants applied."
+
+  # ── WordPress + WooCommerce ────────────────────────────────
+  wordpress:
+    image: wordpress:6.8-php8.2-apache
+    container_name: woocommerce_app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      WORDPRESS_DB_HOST: db:3306
+      WORDPRESS_DB_NAME: wordpress
+      WORDPRESS_DB_USER: wordpress
+      WORDPRESS_DB_PASSWORD: wordpress123
+      WORDPRESS_TABLE_PREFIX: wp_
+      WORDPRESS_DEBUG: 'true'
+    ports:
+      - "8081:80"
+      - "443:443"
+    volumes:
+      - wordpress_data:/var/www/html
+      - ./theme:/var/www/html/wp-content/themes/techstore-pro
+    networks:
+      - woocommerce_network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/wp-admin/admin-ajax.php?action=heartbeat"]
+      timeout: 10s
+      retries: 5
+      interval: 10s
+
+  # ── WooCommerce Setup ──────────────────────────────────────
+  wp-setup:
+    image: wordpress:cli-2.11.0-php8.2
+    container_name: woocommerce_setup
+    restart: on-failure
+    depends_on:
+      wordpress:
+        condition: service_healthy
+    environment:
+      WORDPRESS_DB_HOST: db:3306
+      WORDPRESS_DB_NAME: wordpress
+      WORDPRESS_DB_USER: wordpress
+      WORDPRESS_DB_PASSWORD: wordpress123
+    volumes:
+      - wordpress_data:/var/www/html
+      - ./theme:/var/www/html/wp-content/themes/techstore-pro
+      - ./setup-woocommerce.sh:/setup-woocommerce.sh:ro
+    networks:
+      - woocommerce_network
+    user: "33:33"
+    entrypoint: ["sh", "/setup-woocommerce.sh"]
+
+  # ── Redis ──────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: flowise_redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - woocommerce_network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      timeout: 10s
+      retries: 5
+      interval: 10s
+
+  # ── Flowise ────────────────────────────────────────────────
+  flowise:
+    image: flowiseai/flowise:latest
+    container_name: flowise_app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      DATABASE_TYPE: mysql
+      DATABASE_HOST: db
+      DATABASE_PORT: 3306
+      DATABASE_NAME: flowise
+      DATABASE_USER: wordpress
+      DATABASE_PASSWORD: wordpress123
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      PORT: 3000
+      FLOWISE_USERNAME: admin@techstore.local
+      FLOWISE_PASSWORD: admin123
+      APIKEY_PATH: /root/.flowise
+      SECRETKEY_PATH: /root/.flowise
+      LOG_PATH: /root/.flowise/logs
+      LOG_LEVEL: info
+      DEBUG: 'false'
+    ports:
+      - "3000:3000"
+    volumes:
+      - flowise_data:/root/.flowise
+    networks:
+      - woocommerce_network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:3000/api/v1/ping || exit 1"]
+      timeout: 15s
+      retries: 10
+      interval: 15s
+      start_period: 30s
+
+networks:
+  woocommerce_network:
+    driver: bridge
+
+volumes:
+  db_data:
+    driver: local
+  wordpress_data:
+    driver: local
+  redis_data:
+    driver: local
+  flowise_data:
+    driver: local

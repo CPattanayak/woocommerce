@@ -1,0 +1,56 @@
+# ── Environment ───────────────────────────────────────────
+.env
+.env.local
+.env.*.local
+
+# ── Docker / Podman volumes & data ────────────────────────
+volumes/
+db_data/
+wordpress_data/
+flowise_data/
+redis_data/
+.docker/
+
+# ── WordPress ─────────────────────────────────────────────
+wp-backup/
+wp-snapshots/
+wp-content/uploads/
+wp-content/upgrade/
+wp-content/cache/
+
+# ── PHP ───────────────────────────────────────────────────
+vendor/
+composer.lock
+.php-cs-fixer.cache
+
+# ── Node ──────────────────────────────────────────────────
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ── Logs ──────────────────────────────────────────────────
+*.log
+logs/
+
+# ── Temp / cache ──────────────────────────────────────────
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+.cache/
+
+# ── OS ────────────────────────────────────────────────────
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+desktop.ini
+
+# ── IDE ───────────────────────────────────────────────────
+.vscode/
+.idea/
+*.iml
